@@ -1,0 +1,12 @@
+﻿# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+env/
+.ipynb_checkpoints/
+.DS_Store
+
+# data
+data/raw/
+data/cleaned/

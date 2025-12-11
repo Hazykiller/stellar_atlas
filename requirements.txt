@@ -1,0 +1,8 @@
+﻿numpy
+pandas
+matplotlib
+scikit-learn
+umap-learn
+lightkurve
+astropy
+flask
