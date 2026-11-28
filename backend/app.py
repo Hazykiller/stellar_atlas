@@ -1,29 +1,24 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from pathlib import Path
 import argparse
 
-from backend.pipeline.cleaner import clean_lightcurve
-from backend.pipeline.detector import detect_dips
+from backend.utils.helpers import run_lightcurve_pipeline
 
-
-# backend/app.py
 
 def main():
     parser = argparse.ArgumentParser(
         description="Run Stellar Atlas cleaning + dip detection on a local file."
     )
     parser.add_argument("input", help="Path to FITS or CSV light-curve file")
+    parser.add_argument("--output", type=Path, help="Directory for result tables")
     args = parser.parse_args()
-
-    input_path = Path(args.input)
-    upload_name = input_path.name
-
-    cleaned = clean_lightcurve(input_path, upload_name)
-    dips = detect_dips(cleaned, upload_name)
-
-    print(f"Cleaned CSV: {cleaned}")
-    print(f"Dip catalog : {dips}")
+    try:
+        result = run_lightcurve_pipeline(Path(args.input), args.output)
+    except (OSError, ValueError) as error:
+        parser.exit(2, f"Input error: {error}\n")
+    print(f"Cleaned CSV: {result['cleaned_csv']}")
+    print(f"Dip catalog: {result['dip_catalog']}")
 
 
 if __name__ == "__main__":
