@@ -3,6 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 import argparse
 
+if __package__ in (None, ""):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from backend.utils.helpers import run_lightcurve_pipeline
 
 
