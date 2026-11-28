@@ -1,8 +1,2 @@
-﻿numpy
-pandas
-matplotlib
-scikit-learn
-umap-learn
-lightkurve
-astropy
-flask
+-r requirements-core.txt
+lightkurve>=2.4,<3

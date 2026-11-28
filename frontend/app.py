@@ -1,14 +1,8 @@
-﻿# ---- add this at the very top of frontend/app.py (temporary helper) ----
-import sys
+from io import BytesIO
+import os
 from pathlib import Path
-
-# Add the project root (one level above this file) to python path
-project_root = Path(__file__).resolve().parents[1]  # stellar_atlas/
-if str(project_root) not in sys.path:
-    sys.path.insert(0, str(project_root))
-# ------------------------------------------------------------------------
-
-from pathlib import Path
+import secrets
+from tempfile import TemporaryDirectory
 
 from flask import (
     Flask,
@@ -21,12 +15,16 @@ from flask import (
 )
 from werkzeug.utils import secure_filename
 
-from backend.utils.helpers import run_lightcurve_pipeline, RAW_DIR
+if __package__ in (None, ""):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from backend.utils.helpers import run_lightcurve_pipeline
 
 ALLOWED_EXTENSIONS = {".fits", ".fit", ".csv", ".txt"}
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = "replace-this-with-a-random-string"
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 app.config["MAX_CONTENT_LENGTH"] = 100 * 1024 * 1024  # 100 MB
 
 
@@ -46,24 +44,22 @@ def index():
             flash("Unsupported file type. Please upload a FITS or CSV file.")
             return redirect(url_for("index"))
 
-        RAW_DIR.mkdir(parents=True, exist_ok=True)
-
         safe_name = secure_filename(file.filename)
-        saved_path = RAW_DIR / safe_name
-        file.save(saved_path)
-
-        result = run_lightcurve_pipeline(saved_path)
-        cleaned_csv = result["cleaned_csv"]
-
-        return send_file(
-            cleaned_csv,
-            as_attachment=True,
-            download_name=Path(cleaned_csv).name,
-            mimetype="text/csv",
-        )
+        if not allowed_file(safe_name):
+            return "Invalid filename", 400
+        with TemporaryDirectory() as directory:
+            saved_path = Path(directory) / safe_name
+            file.save(saved_path)
+            try:
+                result = run_lightcurve_pipeline(saved_path, Path(directory))
+            except (OSError, ValueError):
+                return "Invalid light curve", 400
+            cleaned = result["cleaned_csv"]
+            return send_file(BytesIO(cleaned.read_bytes()), as_attachment=True,
+                             download_name=cleaned.name, mimetype="text/csv")
 
     return render_template("index.html")
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run()
