@@ -4,6 +4,8 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
 import pandas as pd
 from backend.pipeline.features import build_dip_features
 from frontend.app import app
@@ -35,4 +37,18 @@ class PipelineTests(unittest.TestCase):
             response = client.post("/", data={"file": (io.BytesIO(content.encode()), "input.csv")})
             self.assertEqual(response.status_code, code)
             if code == 200:
-                self.assertTrue(pd.read_csv(io.BytesIO(response.data)).time.is_monotonic_increasing)
+                self.assertEqual(response.mimetype, "application/zip")
+                with ZipFile(io.BytesIO(response.data)) as bundle:
+                    self.assertEqual(set(bundle.namelist()), {"input_cleaned.csv", "input_dips.csv"})
+                    with bundle.open("input_cleaned.csv") as cleaned:
+                        self.assertTrue(pd.read_csv(cleaned).time.is_monotonic_increasing)
+                    with bundle.open("input_dips.csv") as dips:
+                        self.assertEqual(pd.read_csv(dips).n_points.tolist(), [3])
+
+    def test_fits_upload_explains_missing_optional_dependency(self):
+        with patch.dict(sys.modules, {"lightkurve": None}):
+            response = app.test_client().post(
+                "/", data={"file": (io.BytesIO(b"test"), "input.fits")},
+            )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(b"FITS support requires Lightkurve.", response.data)

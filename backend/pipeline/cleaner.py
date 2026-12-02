@@ -8,7 +8,14 @@ import pandas as pd
 
 def _load_fits(path: Path) -> pd.DataFrame:
     """Load a light curve from a FITS file and return time/flux columns."""
-    import lightkurve as lk
+    try:
+        import lightkurve as lk
+    except ModuleNotFoundError as error:
+        if error.name != "lightkurve":
+            raise
+        raise ValueError(
+            "FITS support requires Lightkurve. Install requirements.txt or upload a CSV."
+        ) from error
 
     lc = lk.read(path)
     lc = lc.remove_nans()

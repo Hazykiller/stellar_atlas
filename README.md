@@ -22,7 +22,7 @@ python -m unittest -v
 
 The figure script checks the SHA-256 digest before processing. For KIC 11904151 the run retained 4,070 samples and flagged two intervals spanning 7 and 13 samples. The [measured catalog](docs/kepler-dips.csv) accompanies the figure. Time is in days relative to BJD 2454833. The example uses the flux series selected by Lightkurve's Kepler reader and its default quality mask.
 
-For CSV only, install `requirements-core.txt` and run `python -m backend.app input.csv --output results`. Start the local upload form with `python -m frontend.app`. Uploaded files are processed in temporary directories. The browser downloads the cleaned series. The CLI also saves the catalog.
+For CSV only, install `requirements-core.txt` and run `python -m backend.app input.csv --output results`. Start the local upload form with `python -m frontend.app`. Uploaded files are processed in temporary directories. The browser downloads a ZIP containing the cleaned series and dip catalog. The CLI saves both as separate CSVs.
 
 ## Interpretation
 

@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import secrets
 from tempfile import TemporaryDirectory
+from zipfile import ZIP_DEFLATED, ZipFile
 
 from flask import (
     Flask,
@@ -52,11 +53,20 @@ def index():
             file.save(saved_path)
             try:
                 result = run_lightcurve_pipeline(saved_path, Path(directory))
-            except (OSError, ValueError):
-                return "Invalid light curve", 400
-            cleaned = result["cleaned_csv"]
-            return send_file(BytesIO(cleaned.read_bytes()), as_attachment=True,
-                             download_name=cleaned.name, mimetype="text/csv")
+            except (OSError, ValueError) as error:
+                return render_template("index.html", input_error=str(error)), 400
+
+            download = BytesIO()
+            with ZipFile(download, "w", compression=ZIP_DEFLATED) as bundle:
+                for key in ("cleaned_csv", "dip_catalog"):
+                    table = result[key]
+                    bundle.write(table, arcname=table.name)
+            download.seek(0)
+            return send_file(
+                download, as_attachment=True,
+                download_name=f"{saved_path.stem}_stellar_atlas.zip",
+                mimetype="application/zip",
+            )
 
     return render_template("index.html")
 
