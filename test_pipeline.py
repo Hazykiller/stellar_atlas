@@ -31,6 +31,13 @@ class PipelineTests(unittest.TestCase):
                     self.assertAlmostEqual(features.depth.iloc[0], 0.1)
                     self.assertEqual(features.n_points.iloc[0], 3)
 
+    def test_upload_form_renders(self):
+        response = app.test_client().get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Upload light-curve', response.data)
+        self.assertIn(b'enctype="multipart/form-data"', response.data)
+        self.assertIn(b'name="file"', response.data)
+
     def test_upload(self):
         client = app.test_client()
         for content, code in [(fixture(True), 200), ("time,flux\n1,0\n", 400)]:
