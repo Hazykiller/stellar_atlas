@@ -1,13 +1,22 @@
-﻿from pathlib import Path
+from pathlib import Path
 from typing import Tuple
 
 import numpy as np
 import pandas as pd
-import lightkurve as lk
+
 
 
 def _load_fits(path: Path) -> pd.DataFrame:
     """Load a light curve from a FITS file and return time/flux columns."""
+    try:
+        import lightkurve as lk
+    except ModuleNotFoundError as error:
+        if error.name != "lightkurve":
+            raise
+        raise ValueError(
+            "FITS support requires Lightkurve. Install requirements.txt or upload a CSV."
+        ) from error
+
     lc = lk.read(path)
     lc = lc.remove_nans()
 
@@ -64,6 +73,8 @@ def _detrend_flux(flux: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         .to_numpy()
     )
 
+    if np.any(trend == 0):
+        raise ValueError("Zero local median prevents flux normalization")
     detrended = norm / trend
     return norm, detrended
 
@@ -85,7 +96,11 @@ def load_and_clean_lightcurve(path: Path) -> pd.DataFrame:
         raise ValueError(f"Unsupported file type: {suffix}")
 
     # Basic cleaning
+    df = df.apply(pd.to_numeric, errors="raise").sort_values("time", kind="stable")
     df = df.replace([np.inf, -np.inf], np.nan).dropna()
+
+    if df.empty:
+        raise ValueError("No finite time and flux samples")
 
     norm_flux, clean_flux = _detrend_flux(df["flux"].to_numpy())
 
